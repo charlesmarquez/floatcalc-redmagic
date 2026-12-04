@@ -8,15 +8,26 @@ Every push builds the app automatically. Open the **Actions** tab, pick the late
 
 To build it yourself: open the folder in Android Studio and choose **Build → Build APK(s)**, or run `./gradlew assembleRelease`.
 
-## Floating window (uses RedMagic OS's own window system)
+## Floating on RedMagic OS
 
-Float Calc has no floating button of its own. It is a normal resizable Android app, so the OS window features pick it up:
+RedMagic's own small window only opens apps on a built-in RedMagic list, and apps can't add themselves to it (removing that limit takes root plus an LSPosed module). So Float Calc floats in other ways. Pick one under **⋮ → Floating method**:
 
-- **Small window / floating window**: open it from the RedMagic sidebar, Game Space, Recents or the Small Window toggle like any other app. The keypad resizes to fit and stays fully usable. Resizing never restarts the app or loses what you typed.
-- **Split screen**: works at any split size.
-- **Picture-in-picture**: swipe Home while it's open and the OS shrinks it to a PiP window showing your current result. Android doesn't let you tap into PiP windows on phones, so tap it and choose expand to keep calculating. Turn this off in the app's ⋮ menu or under Settings → Apps → Special app access → Picture-in-picture.
+| Method | What it is | Keypad usable? | Needs |
+|---|---|---|---|
+| **Automatic** (default) | Bubble if allowed, otherwise overlay | ✓ | — |
+| **Bubble** | Android's own floating window, drawn by the OS. Not gated by RedMagic's list | ✓ | Android 11+, notifications on, bubbles allowed for the app |
+| **Overlay** | Float Calc's own floating window: drag, resize, transparency, minimize to a bubble | ✓ | "Display over other apps" |
+| **Freeform** (experimental) | Asks Android for a freeform window with `ActivityOptions.setLaunchBounds` | ✓ | Developer options → "Enable freeform windows" + reboot; RedMagic may still block it |
+| **Picture-in-picture** | Android PiP showing your current result | ✗ (display only) | PiP allowed for the app |
 
-No special permissions are needed.
+Ways to float:
+- The float button at the top right of the app
+- **Float when I leave the app** (on by default): swipe Home and it floats by itself, the way PiP apps do
+- Long-press the app icon → **Floating calc**, or the **Float Calc** Quick Settings tile
+
+**⋮ → Check floating support** shows what your phone supports and has a **Test bubble** button. Use **Copy** to share the report.
+
+The app also stays resizable, so it works in split screen, and in RedMagic's small window if RedMagic ever adds it to the list.
 
 ## Calculator
 
@@ -24,4 +35,4 @@ Exact decimal maths (0.1 + 0.2 = 0.3), brackets, phone-style percent (200 + 10% 
 
 ## Project
 
-Kotlin, no external libraries. Calculator logic is in `CalculatorEngine.kt` / `CalculatorInput.kt` with unit tests in `app/src/test`. Window handling (resizing, picture-in-picture) is in `MainActivity.kt`.
+Kotlin, no external libraries. Calculator logic is in `CalculatorEngine.kt` / `CalculatorInput.kt` with unit tests in `app/src/test`. Floating methods are in `Floater.kt` (bubble, freeform, support report), `FloatingCalculatorService.kt` (overlay) and `MainActivity.kt` (picture-in-picture, setup prompts).

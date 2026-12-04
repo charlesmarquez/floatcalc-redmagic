@@ -1,13 +1,24 @@
 package com.floatcalc
 
+import android.Manifest
 import android.app.Activity
 import android.app.AlertDialog
 import android.app.PictureInPictureParams
+import android.app.StatusBarManager
+import android.content.ActivityNotFoundException
+import android.content.ClipData
+import android.content.ClipboardManager
+import android.content.ComponentName
+import android.content.Intent
 import android.content.pm.PackageManager
 import android.content.res.Configuration
 import android.graphics.Typeface
+import android.graphics.drawable.Icon
+import android.net.Uri
 import android.os.Build
 import android.os.Bundle
+import android.os.PowerManager
+import android.provider.Settings
 import android.text.TextUtils
 import android.util.Rational
 import android.util.TypedValue
@@ -18,23 +29,21 @@ import android.widget.FrameLayout
 import android.widget.LinearLayout
 import android.widget.PopupMenu
 import android.widget.TextView
+import android.widget.Toast
 
 /**
- * The calculator is a normal resizable activity, so the OS window systems handle floating it:
- *
- *  • RedMagic Small Window / floating window / split screen (Android multi-window & freeform):
- *    the activity is resizeable and handles size changes itself, so it can be opened in the
- *    OS's own floating window, and the keypad adapts to whatever size the window is.
- *
- *  • Android picture-in-picture: the app declares PiP support, so it appears in
- *    Settings → Apps → Special app access → Picture-in-picture. When you go Home, the OS shrinks
- *    it into a PiP window that keeps showing your current calculation and result. (Android doesn't
- *    pass taps into PiP windows on phones, so PiP is a pinned result display; tap it and choose
- *    expand to keep typing.)
+ * Full calculator. Floating is handled by [Floater]: the float button (or leaving the app, if
+ * "Float when I leave" is on) uses an OS bubble, the overlay window, a freeform window or
+ * picture-in-picture, whichever is chosen/available. The activity is also resizable, so if
+ * RedMagic's own small window ever allows it, that works too.
  */
 class MainActivity : Activity() {
 
-    private lateinit var root: FrameLayout
+    companion object {
+        const val EXTRA_START_FLOATING = "start_floating"
+        private const val REQ_NOTIF = 10
+    }
+
     private lateinit var normalLayout: LinearLayout
     private lateinit var topBar: LinearLayout
     private var panel: CalculatorPanel? = null
@@ -44,19 +53,17 @@ class MainActivity : Activity() {
     private lateinit var pipEquation: TextView
     private lateinit var pipResult: TextView
 
-    private val prefs by lazy { getSharedPreferences("settings", MODE_PRIVATE) }
-    private val autoPip get() = prefs.getBoolean("auto_pip", true)
-    private val pipSupported by lazy {
-        packageManager.hasSystemFeature(PackageManager.FEATURE_PICTURE_IN_PICTURE)
-    }
+    /** Set when we open another screen ourselves, so it doesn't count as "leaving the app". */
+    private var leavingOnPurpose = false
+    private var floatAfterNotifPermission = false
+    private var waitingForSetup = false
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         CalculatorState.load(this)
 
-        root = FrameLayout(this).apply { setBackgroundColor(Palette.BG) }
+        val root = FrameLayout(this).apply { setBackgroundColor(Palette.BG) }
 
-        // ---- normal (full screen / floating window / split screen) ----
         normalLayout = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
         topBar = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
@@ -69,12 +76,13 @@ class MainActivity : Activity() {
             setTextSize(TypedValue.COMPLEX_UNIT_SP, 20f)
         }
         topBar.addView(title, LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f))
+        topBar.addView(iconButton(R.drawable.ic_float, getString(R.string.float_button), 48) { floatNow() })
         lateinit var more: android.widget.ImageView
         more = iconButton(R.drawable.ic_more, "More options", 48) { showMenu(more) }
         topBar.addView(more)
         normalLayout.addView(topBar, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, dp(56)))
 
-        // ---- picture-in-picture (display only) ----
+        // Picture-in-picture shows only the display (Android doesn't pass taps into PiP on phones).
         pipLayout = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             gravity = Gravity.CENTER_VERTICAL or Gravity.END
@@ -102,7 +110,6 @@ class MainActivity : Activity() {
         root.addView(normalLayout, FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT))
         root.addView(pipLayout, FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT))
 
-        // targetSdk 35 = edge-to-edge: pad for status/navigation bars and cutouts.
         root.setOnApplyWindowInsetsListener { v, insets ->
             if (Build.VERSION.SDK_INT >= 30) {
                 val b = insets.getInsets(WindowInsets.Type.systemBars() or WindowInsets.Type.displayCutout())
@@ -116,31 +123,61 @@ class MainActivity : Activity() {
         }
         setContentView(root)
         adaptToWindowSize(resources.configuration)
-        updatePipParams()
+        handleIntent(intent)
+    }
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        setIntent(intent)
+        handleIntent(intent)
+    }
+
+    private fun handleIntent(intent: Intent?) {
+        intent ?: return
+        if (intent.getBooleanExtra(EXTRA_START_FLOATING, false)) {
+            intent.removeExtra(EXTRA_START_FLOATING)
+            floatNow()
+        }
+        // Text shared to Float Calc (e.g. a number from another app) becomes the calculation.
+        if (intent.action == Intent.ACTION_SEND) {
+            val text = intent.getStringExtra(Intent.EXTRA_TEXT).orEmpty()
+            val cleaned = text.replace(",", "").filter { it.isDigit() || it in ".+-−×÷*/()%" }
+                .replace('-', '−').replace('*', '×').replace('/', '÷')
+            if (cleaned.isNotEmpty()) {
+                CalculatorState.input.restore(cleaned.take(CalculatorInput.MAX_LEN), false, "")
+                CalculatorState.save(this)
+                panel?.refresh()
+            }
+            intent.action = Intent.ACTION_MAIN
+        }
     }
 
     override fun onResume() {
         super.onResume()
+        leavingOnPurpose = false
         panel?.refresh()
+        updatePipParams()
+        if (waitingForSetup) {
+            waitingForSetup = false
+            if (Floater.quickMode(this) != null) floatNow()
+        }
     }
 
     // ------------------------------------------------------------ window size
 
-    /**
-     * Called for every resize of RedMagic's floating window / split screen (the manifest
-     * declares these config changes, so the activity isn't recreated and nothing is lost).
-     */
     override fun onConfigurationChanged(newConfig: Configuration) {
         super.onConfigurationChanged(newConfig)
         adaptToWindowSize(newConfig)
     }
 
+    override fun onMultiWindowModeChanged(isInMultiWindowMode: Boolean, newConfig: Configuration) {
+        super.onMultiWindowModeChanged(isInMultiWindowMode, newConfig)
+        adaptToWindowSize(newConfig)
+    }
+
     private fun adaptToWindowSize(config: Configuration) {
-        val w = config.screenWidthDp
-        val h = config.screenHeightDp
-        val compact = w < 360 || h < 560
-        // In small windows give every pixel to the keypad; the OS window has its own title bar.
-        topBar.visibility = if (h < 460 || isInMultiWindowMode) View.GONE else View.VISIBLE
+        val compact = config.screenWidthDp < 360 || config.screenHeightDp < 560
+        topBar.visibility = if (config.screenHeightDp < 460 || isInMultiWindowMode) View.GONE else View.VISIBLE
         if (compact != panelCompact) {
             panel?.let { normalLayout.removeView(it) }
             val p = CalculatorPanel(this, compact)
@@ -150,32 +187,91 @@ class MainActivity : Activity() {
         }
     }
 
-    override fun onMultiWindowModeChanged(isInMultiWindowMode: Boolean, newConfig: Configuration) {
-        super.onMultiWindowModeChanged(isInMultiWindowMode, newConfig)
-        adaptToWindowSize(newConfig)
+    // ------------------------------------------------------------ floating
+
+    /** Float button / shortcut / tile: float now, asking for whatever is missing. */
+    private fun floatNow() {
+        when (Floater.mode(this)) {
+            Floater.Mode.AUTO -> when {
+                Floater.bubbleReady(this) -> floatAsBubble(fallbackToOverlay = true)
+                Floater.overlayAllowed(this) -> floatAsOverlay()
+                else -> showSetupChoices()
+            }
+            Floater.Mode.BUBBLE -> when {
+                Build.VERSION.SDK_INT < 30 -> info(R.string.bubble_unsupported)
+                !Floater.notificationsAllowed(this) -> requestNotificationsThenFloat()
+                !Floater.bubblesSupported(this) || !Floater.bubblesAllowedForApp(this) -> askToAllowBubbles()
+                else -> floatAsBubble(fallbackToOverlay = false)
+            }
+            Floater.Mode.OVERLAY ->
+                if (Floater.overlayAllowed(this)) floatAsOverlay() else askForOverlay()
+            Floater.Mode.FREEFORM ->
+                if (Floater.freeformSupported(this)) {
+                    if (Floater.openFreeform(this)) moveTaskToBack(true) else info(R.string.freeform_failed)
+                } else explainFreeform()
+            Floater.Mode.PIP -> when {
+                !Floater.pipSupported(this) -> info(R.string.pip_unsupported)
+                !Floater.pipAllowed(this) -> askToAllowPip()
+                else -> enterPip()
+            }
+        }
+    }
+
+    private fun floatAsBubble(fallbackToOverlay: Boolean) {
+        Floater.showBubble(this, expand = false) { ok ->
+            when {
+                ok -> moveTaskToBack(true)
+                fallbackToOverlay && Floater.overlayAllowed(this) -> { Floater.hideBubble(this); floatAsOverlay() }
+                else -> { Floater.hideBubble(this); bubbleDidNotAppear() }
+            }
+        }
+    }
+
+    private fun floatAsOverlay() {
+        Floater.startOverlay(this, minimized = false)
+        moveTaskToBack(true)
+    }
+
+    private fun enterPip() {
+        runCatching { enterPictureInPictureMode(pipParams(autoEnter = false)) }
+            .onFailure { askToAllowPip() }
+    }
+
+    /** Leaving the app (Home / recents) floats it automatically, like a native PiP app. */
+    override fun onUserLeaveHint() {
+        super.onUserLeaveHint()
+        if (leavingOnPurpose || !Floater.floatOnLeave(this) || isInMultiWindowMode || Floater.isFloating(this)) return
+        when (Floater.quickMode(this)) {
+            Floater.Mode.BUBBLE -> Floater.showBubble(applicationContext, expand = false) { ok ->
+                if (!ok) {
+                    Floater.hideBubble(applicationContext)
+                    if (Floater.mode(applicationContext) == Floater.Mode.AUTO && Floater.overlayAllowed(applicationContext)) {
+                        Floater.startOverlay(applicationContext, minimized = true)
+                    }
+                }
+            }
+            Floater.Mode.OVERLAY -> Floater.startOverlay(applicationContext, minimized = true)
+            Floater.Mode.PIP -> if (Build.VERSION.SDK_INT < 31) runCatching { enterPictureInPictureMode(pipParams(false)) }
+            else -> {}
+        }
     }
 
     // ------------------------------------------------------------ picture-in-picture
 
-    private fun pipParams(): PictureInPictureParams {
+    private fun pipParams(autoEnter: Boolean): PictureInPictureParams {
         val b = PictureInPictureParams.Builder().setAspectRatio(Rational(2, 1))
         if (Build.VERSION.SDK_INT >= 31) {
-            b.setAutoEnterEnabled(autoPip)       // OS shrinks to PiP on the Home gesture
-            b.setSeamlessResizeEnabled(false)    // text content, not video
+            b.setAutoEnterEnabled(autoEnter)
+            b.setSeamlessResizeEnabled(false)
         }
         return b.build()
     }
 
+    /** On Android 12+ the OS enters PiP itself on the Home gesture, if PiP is the chosen method. */
     private fun updatePipParams() {
-        if (pipSupported) runCatching { setPictureInPictureParams(pipParams()) }
-    }
-
-    /** Android 8–11: no auto-enter flag, so request PiP when the user presses Home. */
-    override fun onUserLeaveHint() {
-        super.onUserLeaveHint()
-        if (Build.VERSION.SDK_INT < 31 && pipSupported && autoPip && !isInMultiWindowMode) {
-            runCatching { enterPictureInPictureMode(pipParams()) }
-        }
+        if (!Floater.pipSupported(this)) return
+        val auto = Floater.floatOnLeave(this) && Floater.quickMode(this) == Floater.Mode.PIP && !Floater.isFloating(this)
+        runCatching { setPictureInPictureParams(pipParams(auto)) }
     }
 
     override fun onPictureInPictureModeChanged(isInPictureInPictureMode: Boolean, newConfig: Configuration) {
@@ -188,7 +284,7 @@ class MainActivity : Activity() {
                     pipEquation.text = input.lastEquation
                     pipResult.text = input.displayExpression()
                 }
-                preview.startsWith("= ") -> {           // mid-calculation: show live result
+                preview.startsWith("= ") -> {
                     pipEquation.text = input.displayExpression()
                     pipResult.text = preview.removePrefix("= ")
                 }
@@ -207,35 +303,245 @@ class MainActivity : Activity() {
         }
     }
 
+    // ------------------------------------------------------------ setup prompts
+
+    private fun openSettings(vararg intents: Intent) {
+        leavingOnPurpose = true
+        waitingForSetup = true
+        for (i in intents) {
+            try {
+                startActivity(i.addFlags(Intent.FLAG_ACTIVITY_NO_USER_ACTION))
+                return
+            } catch (e: ActivityNotFoundException) { /* try the next one */ } catch (e: SecurityException) { }
+        }
+        waitingForSetup = false
+        Toast.makeText(this, R.string.settings_not_found, Toast.LENGTH_LONG).show()
+    }
+
+    private fun appDetails() = Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:$packageName"))
+
+    private fun info(msg: Int) {
+        AlertDialog.Builder(this).setMessage(msg).setPositiveButton(android.R.string.ok, null).show()
+    }
+
+    private fun showSetupChoices() {
+        val b = AlertDialog.Builder(this)
+            .setTitle(R.string.setup_title)
+            .setMessage(R.string.setup_message)
+            .setNegativeButton(R.string.setup_overlay) { _, _ -> askForOverlay() }
+        if (Build.VERSION.SDK_INT >= 30) {
+            b.setPositiveButton(R.string.setup_bubbles) { _, _ ->
+                if (!Floater.notificationsAllowed(this)) requestNotificationsThenFloat() else askToAllowBubbles()
+            }
+        }
+        if (Floater.pipSupported(this)) {
+            b.setNeutralButton(R.string.setup_pip) { _, _ ->
+                Floater.setMode(this, Floater.Mode.PIP)
+                if (Floater.pipAllowed(this)) enterPip() else askToAllowPip()
+            }
+        }
+        b.show()
+    }
+
+    private fun requestNotificationsThenFloat() {
+        if (Build.VERSION.SDK_INT >= 33 &&
+            checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED &&
+            !getPreferences(MODE_PRIVATE).getBoolean("asked_notif", false)
+        ) {
+            getPreferences(MODE_PRIVATE).edit().putBoolean("asked_notif", true).apply()
+            floatAfterNotifPermission = true
+            leavingOnPurpose = true
+            requestPermissions(arrayOf(Manifest.permission.POST_NOTIFICATIONS), REQ_NOTIF)
+        } else {
+            // Already refused once: Android won't ask again, so go to the app's notification settings.
+            AlertDialog.Builder(this)
+                .setTitle(R.string.notif_needed_title)
+                .setMessage(R.string.notif_needed_message)
+                .setPositiveButton(R.string.open_settings) { _, _ ->
+                    openSettings(Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS).putExtra(Settings.EXTRA_APP_PACKAGE, packageName), appDetails())
+                }
+                .setNegativeButton(android.R.string.cancel, null)
+                .show()
+        }
+    }
+
+    override fun onRequestPermissionsResult(requestCode: Int, permissions: Array<out String>, grantResults: IntArray) {
+        super.onRequestPermissionsResult(requestCode, permissions, grantResults)
+        if (requestCode == REQ_NOTIF && floatAfterNotifPermission) {
+            floatAfterNotifPermission = false
+            if (grantResults.firstOrNull() == PackageManager.PERMISSION_GRANTED) {
+                if (Floater.bubblesSupported(this) && Floater.bubblesAllowedForApp(this)) floatNow() else askToAllowBubbles()
+            }
+        }
+    }
+
+    private fun askToAllowBubbles() {
+        AlertDialog.Builder(this)
+            .setTitle(R.string.bubbles_title)
+            .setMessage(R.string.bubbles_message)
+            .setPositiveButton(R.string.open_settings) { _, _ ->
+                if (Build.VERSION.SDK_INT >= 30) {
+                    openSettings(
+                        Intent(Settings.ACTION_APP_NOTIFICATION_BUBBLE_SETTINGS).putExtra(Settings.EXTRA_APP_PACKAGE, packageName),
+                        Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS).putExtra(Settings.EXTRA_APP_PACKAGE, packageName)
+                    )
+                }
+            }
+            .setNegativeButton(android.R.string.cancel, null)
+            .show()
+    }
+
+    private fun bubbleDidNotAppear() {
+        AlertDialog.Builder(this)
+            .setTitle(R.string.bubble_failed_title)
+            .setMessage(R.string.bubble_failed_message)
+            .setPositiveButton(R.string.open_settings) { _, _ ->
+                openSettings(
+                    Intent(Settings.ACTION_APP_NOTIFICATION_BUBBLE_SETTINGS).putExtra(Settings.EXTRA_APP_PACKAGE, packageName),
+                    appDetails()
+                )
+            }
+            .setNeutralButton(R.string.use_overlay_instead) { _, _ ->
+                Floater.setMode(this, Floater.Mode.OVERLAY)
+                floatNow()
+            }
+            .setNegativeButton(android.R.string.cancel, null)
+            .show()
+    }
+
+    private fun askForOverlay() {
+        if (Floater.overlayAllowed(this)) { floatAsOverlay(); return }
+        AlertDialog.Builder(this)
+            .setTitle(R.string.perm_title)
+            .setMessage(R.string.perm_message)
+            .setPositiveButton(R.string.open_settings) { _, _ ->
+                openSettings(Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION, Uri.parse("package:$packageName")), appDetails())
+            }
+            .setNegativeButton(android.R.string.cancel, null)
+            .show()
+    }
+
+    private fun askToAllowPip() {
+        AlertDialog.Builder(this)
+            .setTitle(R.string.pip_title)
+            .setMessage(R.string.pip_message)
+            .setPositiveButton(R.string.open_settings) { _, _ ->
+                openSettings(
+                    Intent("android.settings.PICTURE_IN_PICTURE_SETTINGS", Uri.parse("package:$packageName")),
+                    Intent("android.settings.PICTURE_IN_PICTURE_SETTINGS"),
+                    appDetails()
+                )
+            }
+            .setNegativeButton(android.R.string.cancel, null)
+            .show()
+    }
+
+    private fun explainFreeform() {
+        AlertDialog.Builder(this)
+            .setTitle(R.string.freeform_title)
+            .setMessage(R.string.freeform_message)
+            .setPositiveButton(R.string.open_developer_options) { _, _ ->
+                openSettings(Intent(Settings.ACTION_APPLICATION_DEVELOPMENT_SETTINGS), Intent(Settings.ACTION_DEVICE_INFO_SETTINGS))
+            }
+            .setNegativeButton(android.R.string.cancel, null)
+            .show()
+    }
+
     // ------------------------------------------------------------ menu
 
     private fun showMenu(anchor: View) {
         val menu = PopupMenu(this, anchor)
-        if (pipSupported) {
-            menu.menu.add(0, 1, 0, R.string.menu_auto_pip).apply {
-                isCheckable = true
-                isChecked = autoPip
-            }
+        menu.menu.add(0, 1, 0, R.string.menu_mode)
+        menu.menu.add(0, 2, 1, R.string.menu_float_on_leave).apply {
+            isCheckable = true
+            isChecked = Floater.floatOnLeave(this@MainActivity)
         }
-        menu.menu.add(0, 2, 1, R.string.menu_tips)
+        menu.menu.add(0, 3, 2, R.string.menu_check)
+        menu.menu.add(0, 4, 3, R.string.menu_battery)
+        if (Build.VERSION.SDK_INT >= 33) menu.menu.add(0, 5, 4, R.string.menu_add_tile)
+        menu.menu.add(0, 6, 5, R.string.menu_tips)
         menu.setOnMenuItemClickListener {
             when (it.itemId) {
-                1 -> {
-                    prefs.edit().putBoolean("auto_pip", !autoPip).apply()
+                1 -> chooseMode()
+                2 -> {
+                    Floater.setFloatOnLeave(this, !Floater.floatOnLeave(this))
                     updatePipParams()
                 }
-                2 -> showTips()
+                3 -> showSupportReport()
+                4 -> requestUnrestrictedBattery()
+                5 -> addQuickSettingsTile()
+                6 -> info(R.string.tips_message)
             }
             true
         }
         menu.show()
     }
 
-    private fun showTips() {
+    private fun chooseMode() {
+        val modes = Floater.Mode.values()
+        val labels = arrayOf(
+            getString(R.string.mode_auto), getString(R.string.mode_bubble), getString(R.string.mode_overlay),
+            getString(R.string.mode_freeform), getString(R.string.mode_pip)
+        )
         AlertDialog.Builder(this)
-            .setTitle(R.string.tips_title)
-            .setMessage(R.string.tips_message)
-            .setPositiveButton(android.R.string.ok, null)
+            .setTitle(R.string.menu_mode)
+            .setSingleChoiceItems(labels, modes.indexOf(Floater.mode(this))) { d, which ->
+                Floater.setMode(this, modes[which])
+                updatePipParams()
+                d.dismiss()
+            }
             .show()
+    }
+
+    private fun showSupportReport() {
+        val report = Floater.report(this)
+        AlertDialog.Builder(this)
+            .setTitle(R.string.menu_check)
+            .setMessage(report)
+            .setPositiveButton(R.string.copy_report) { _, _ ->
+                getSystemService(ClipboardManager::class.java).setPrimaryClip(ClipData.newPlainText("Float Calc support", report))
+                if (Build.VERSION.SDK_INT < 33) Toast.makeText(this, R.string.copied, Toast.LENGTH_SHORT).show()
+            }
+            .setNeutralButton(R.string.test_bubble) { _, _ ->
+                if (Build.VERSION.SDK_INT < 30) { info(R.string.bubble_unsupported); return@setNeutralButton }
+                if (!Floater.notificationsAllowed(this)) { requestNotificationsThenFloat(); return@setNeutralButton }
+                Floater.showBubble(this, expand = true) { ok ->
+                    Toast.makeText(this, if (ok) R.string.test_bubble_ok else R.string.test_bubble_fail, Toast.LENGTH_LONG).show()
+                    if (!ok) Floater.hideBubble(this)
+                }
+            }
+            .setNegativeButton(android.R.string.ok, null)
+            .show()
+    }
+
+    @android.annotation.SuppressLint("BatteryLife")
+    private fun requestUnrestrictedBattery() {
+        val pm = getSystemService(PowerManager::class.java)
+        if (pm.isIgnoringBatteryOptimizations(packageName)) {
+            Toast.makeText(this, R.string.battery_already, Toast.LENGTH_SHORT).show()
+            return
+        }
+        openSettings(
+            Intent(Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS, Uri.parse("package:$packageName")),
+            Intent(Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS)
+        )
+        waitingForSetup = false
+    }
+
+    private fun addQuickSettingsTile() {
+        if (Build.VERSION.SDK_INT < 33) return
+        getSystemService(StatusBarManager::class.java).requestAddTileService(
+            ComponentName(this, CalculatorTileService::class.java),
+            getString(R.string.tile_label),
+            Icon.createWithResource(this, R.drawable.ic_calc),
+            mainExecutor
+        ) { result ->
+            val msg = when (result) {
+                StatusBarManager.TILE_ADD_REQUEST_RESULT_TILE_ADDED -> R.string.tile_added
+                StatusBarManager.TILE_ADD_REQUEST_RESULT_TILE_ALREADY_ADDED -> R.string.tile_already
+                else -> null
+            }
+            msg?.let { Toast.makeText(this, it, Toast.LENGTH_SHORT).show() }
+        }
     }
 }

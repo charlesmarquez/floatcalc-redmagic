@@ -1,0 +1,19 @@
+<shortcuts xmlns:android="http://schemas.android.com/apk/res/android">
+    <shortcut
+        android:shortcutId="floating"
+        android:enabled="true"
+        android:icon="@drawable/ic_shortcut_float"
+        android:shortcutShortLabel="@string/shortcut_float_short"
+        android:shortcutLongLabel="@string/shortcut_float_long">
+        <intent
+            android:action="android.intent.action.VIEW"
+            android:targetPackage="com.floatcalc"
+            android:targetClass="com.floatcalc.FloatLauncherActivity" />
+    </shortcut>
+
+    <!-- Makes the bubble's dynamic shortcut a "sharing shortcut" (required for bubbles). -->
+    <share-target android:targetClass="com.floatcalc.MainActivity">
+        <data android:mimeType="text/plain" />
+        <category android:name="com.floatcalc.category.CALCULATOR" />
+    </share-target>
+</shortcuts>
