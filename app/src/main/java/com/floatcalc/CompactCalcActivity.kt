@@ -32,5 +32,21 @@ open class CompactCalcActivity : Activity() {
 /** Shown inside an Android bubble (the OS draws the floating window around it). */
 class BubbleActivity : CompactCalcActivity()
 
-/** Launched into a freeform window with ActivityOptions.setLaunchBounds. */
-class WindowActivity : CompactCalcActivity()
+/**
+ * Launched into a freeform window with ActivityOptions.setLaunchBounds. Most phones (RedMagic
+ * included, as far as we know) ignore the bounds and open it full screen; in that case say so,
+ * remember it, and go back to the normal app instead of leaving a full-screen copy.
+ */
+class WindowActivity : CompactCalcActivity() {
+    override fun onPostResume() {
+        super.onPostResume()
+        window.decorView.post {
+            if (!isInMultiWindowMode && !isFinishing) {
+                getSharedPreferences("settings", MODE_PRIVATE).edit().putBoolean("freeform_failed", true).apply()
+                android.widget.Toast.makeText(this, R.string.freeform_not_honoured, android.widget.Toast.LENGTH_LONG).show()
+                startActivity(android.content.Intent(this, MainActivity::class.java).addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK))
+                finishAndRemoveTask()
+            }
+        }
+    }
+}

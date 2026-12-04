@@ -85,21 +85,21 @@ class MainActivity : Activity() {
         // Picture-in-picture shows only the display (Android doesn't pass taps into PiP on phones).
         pipLayout = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
-            gravity = Gravity.CENTER_VERTICAL or Gravity.END
-            setPadding(dp(10), dp(6), dp(10), dp(6))
+            gravity = Gravity.CENTER
+            setPadding(dp(8), dp(4), dp(8), dp(4))
             visibility = View.GONE
         }
         pipEquation = TextView(this).apply {
             setTextColor(Palette.TEXT_DIM)
             setTextSize(TypedValue.COMPLEX_UNIT_SP, 11f)
-            gravity = Gravity.END
+            gravity = Gravity.CENTER_HORIZONTAL
             maxLines = 1
             ellipsize = TextUtils.TruncateAt.START
         }
         pipResult = TextView(this).apply {
             setTextColor(Palette.TEXT)
             typeface = Typeface.create("sans-serif-light", Typeface.NORMAL)
-            gravity = Gravity.END or Gravity.CENTER_VERTICAL
+            gravity = Gravity.CENTER
             maxLines = 1
             ellipsize = TextUtils.TruncateAt.START
             setAutoSizeTextTypeUniformWithConfiguration(12, 40, 1, TypedValue.COMPLEX_UNIT_SP)
@@ -259,7 +259,7 @@ class MainActivity : Activity() {
     // ------------------------------------------------------------ picture-in-picture
 
     private fun pipParams(autoEnter: Boolean): PictureInPictureParams {
-        val b = PictureInPictureParams.Builder().setAspectRatio(Rational(2, 1))
+        val b = PictureInPictureParams.Builder().setAspectRatio(Rational(16, 9))
         if (Build.VERSION.SDK_INT >= 31) {
             b.setAutoEnterEnabled(autoEnter)
             b.setSeamlessResizeEnabled(false)

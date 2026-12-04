@@ -46,6 +46,7 @@
 
     <string name="freeform_title">Freeform windows are off</string>
     <string name="freeform_message">This method asks Android for a freeform window directly, which RedMagic may or may not allow. To try it:\n\n1. Turn on Developer options (Settings → About phone → tap Build number 7 times).\n2. In Developer options, turn on \"Enable freeform windows\" and \"Force activities to be resizable\".\n3. Restart the phone, then tap the float button again.\n\nUse \"Check floating support\" in the menu to see whether it\'s on.</string>
+    <string name="freeform_not_honoured">This phone opened the calculator full screen instead of in a freeform window, so freeform isn\'t available here. Choose another floating method in ⋮ → Floating method.</string>
     <string name="freeform_failed">Android refused to open a freeform window. Try another floating method.</string>
 
     <string name="copy_report">Copy</string>

@@ -48,10 +48,11 @@ import re, sys
 txt = open(sys.argv[1], errors="ignore").read()
 for line in txt.splitlines():
     if "pkg=com.floatcalc" in line and "id=42" in line:
-        m = re.search(r"flags=0x([0-9a-fA-F]+)", line)
-        if m and int(m.group(1), 16) & 0x1000:
+        m = re.search(r"flags=(0x[0-9a-fA-F]+|[A-Z_|]+)", line)
+        f = m.group(1) if m else ""
+        if (f.startswith("0x") and int(f, 16) & 0x1000) or "BUBBLE" in f.split("|"):
             print("yes"); sys.exit()
-        print("no-flag:" + (m.group(0) if m else "none")); sys.exit()
+        print("no-flag:" + (f or "none")); sys.exit()
 print("no-notification")
 PY
 }
@@ -93,8 +94,9 @@ else fail "Float button" "button not found"; fi
 
 # ------------------------------------------------------------------ 3. bubble opens and is usable
 reset_float; setprefs BUBBLE false
-adb shell am start -n $PKG/.FloatLauncherActivity >/dev/null; sleep 4
-shot t3-bubble-expanded; dump t3-bubble
+adb shell am start -n $PKG/.FloatLauncherActivity >/dev/null; sleep 3
+for i in 1 2 3 4 5 6 7 8; do dump t3-bubble; grep -q "\[$PKG\]" "$OUT/t3-bubble.txt" && break; sleep 2; done
+shot t3-bubble-expanded
 r=$(bubble_flag t3)
 [ "$r" = "yes" ] && pass "Bubble (from shortcut/tile)" "bubble created" || fail "Bubble (from shortcut/tile)" "$r"
 if grep -q "\[$PKG\]" "$OUT/t3-bubble.txt"; then
@@ -128,7 +130,7 @@ r=$(bubble_flag t5)
 
 # ------------------------------------------------------------------ 6. picture-in-picture on leave
 reset_float; setprefs PIP true
-launch_main; adb shell input keyevent KEYCODE_HOME; sleep 4
+launch_main; adb shell input keyevent KEYCODE_HOME; sleep 6
 shot t6-pip
 adb shell dumpsys activity activities > "$OUT/t6-activities.txt"
 if grep -iE "mode=pinned|windowingMode=2|pinned" "$OUT/t6-activities.txt" | grep -qi floatcalc ||
@@ -158,9 +160,12 @@ if tap t8-main desc "Float the calculator" $PKG; then
   adb shell dumpsys activity activities > "$OUT/t8-activities.txt"
   if grep -A40 "WindowActivity" "$OUT/t8-activities.txt" | grep -qiE "freeform|windowingMode=5|mode=freeform"; then
     pass "Freeform window" "calculator opened in a freeform window"
-  elif grep -q "WindowActivity" "$OUT/t8-activities.txt"; then
-    fail "Freeform window" "WindowActivity opened but not freeform (see t8-activities.txt)"
-  else fail "Freeform window" "WindowActivity not started"; fi
+  else
+    note "Freeform: the phone opened it full screen (expected on phones)"
+    if grep -q "mResumedActivity.*MainActivity\|topResumedActivity=.*MainActivity" "$OUT/t8-activities.txt"; then
+      pass "Freeform fallback" "detected full screen and returned to the app"
+    else fail "Freeform fallback" "didn't return to the app (see t8-activities.txt)"; fi
+  fi
 else fail "Freeform window" "float button not found"; fi
 
 # ------------------------------------------------------------------ crashes

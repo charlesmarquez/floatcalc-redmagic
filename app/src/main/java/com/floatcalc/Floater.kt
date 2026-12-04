@@ -253,6 +253,7 @@ object Floater {
         sb.append("  ${yn(ctx.packageManager.hasSystemFeature(PackageManager.FEATURE_FREEFORM_WINDOW_MANAGEMENT))} Freeform feature\n")
         sb.append("  ${yn(Settings.Global.getInt(ctx.contentResolver, "enable_freeform_support", 0) != 0)} \"Enable freeform windows\" (Developer options)\n")
         sb.append("  ${yn(Settings.Global.getInt(ctx.contentResolver, "force_resizable_activities", 0) != 0)} \"Force activities to be resizable\"\n")
+        if (prefs(ctx).getBoolean("freeform_failed", false)) sb.append("  ✗ Last try: the phone opened it full screen instead\n")
 
         sb.append("\nRedMagic small window\n")
         sb.append("  ? Controlled by a RedMagic app list that apps can't read or join\n")
