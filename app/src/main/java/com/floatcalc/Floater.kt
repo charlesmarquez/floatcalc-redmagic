@@ -184,7 +184,21 @@ object Floater {
         } catch (e: SecurityException) {
             onResult(false); return
         }
-        Handler(Looper.getMainLooper()).postDelayed({ onResult(isBubbleShowing(app)) }, 800)
+        // The OS turns the notification into a bubble asynchronously, which can take well over a
+        // second on a busy phone. Keep checking for a few seconds before deciding it didn't work,
+        // and never cancel a bubble that's still being set up.
+        val handler = Handler(Looper.getMainLooper())
+        var tries = 0
+        val check = object : Runnable {
+            override fun run() {
+                when {
+                    isBubbleShowing(app) -> onResult(true)
+                    ++tries >= 16 -> onResult(false)
+                    else -> handler.postDelayed(this, 250)
+                }
+            }
+        }
+        handler.postDelayed(check, 300)
     }
 
     fun hideBubble(ctx: Context) = nm(ctx).cancel(BUBBLE_ID)
