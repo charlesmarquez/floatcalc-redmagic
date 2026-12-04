@@ -17,10 +17,21 @@ fail() { echo "- ❌ **$1** — $2" | tee -a "$REPORT"; }
 note() { echo "  - $1" | tee -a "$REPORT"; }
 
 shot() { adb exec-out screencap -p > "$OUT/$1.png"; }
-dump() {   # dump UI to $OUT/$1.xml
-  adb shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1
-  adb pull /sdcard/ui.xml "$OUT/$1.xml" >/dev/null 2>&1
-  python3 "$HERE/ui.py" texts "$OUT/$1.xml" > "$OUT/$1.txt" 2>/dev/null
+dump() {   # dump UI to $OUT/$1.xml (dismissing emulator "isn't responding" dialogs first)
+  local i
+  for i in 1 2 3; do
+    adb shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1
+    adb pull /sdcard/ui.xml "$OUT/$1.xml" >/dev/null 2>&1
+    python3 "$HERE/ui.py" texts "$OUT/$1.xml" > "$OUT/$1.txt" 2>/dev/null
+    if grep -q "isn't responding" "$OUT/$1.txt"; then
+      local xy; xy=$(python3 "$HERE/ui.py" find "$OUT/$1.xml" text Wait) && adb shell input tap $xy
+      echo "  - (dismissed an emulator 'isn't responding' dialog)" >> "$REPORT"; sleep 3
+    else break; fi
+  done
+}
+clear_tip() {  # tap a harmless spot (the calculator display) to dismiss Android's one-time bubble tips
+  local xy; xy=$(python3 "$HERE/ui.py" find "$OUT/$1.xml" desc Backspace $PKG) || return
+  set -- $xy; adb shell input tap $(( $1 - 300 )) $(( $2 - 120 )); sleep 1.5
 }
 tap() {    # tap <dump-name> <text|desc|any> <value> [package]
   local xy; xy=$(python3 "$HERE/ui.py" find "$OUT/$1.xml" "$2" "$3" ${4:-}) || return 1
@@ -111,6 +122,7 @@ r=$(bubble_flag t3)
 [ "$r" = "yes" ] && pass "Bubble (from shortcut/tile)" "bubble created" || fail "Bubble (from shortcut/tile)" "$r"
 if grep -q "\[$PKG\]" "$OUT/t3-bubble.txt"; then
   pass "Bubble expanded" "calculator is visible inside the bubble"
+  clear_tip t3-bubble; dump t3-bubble
   tap t3-bubble desc 9 $PKG; tap t3-bubble desc multiply $PKG; tap t3-bubble desc 3 $PKG; tap t3-bubble desc equals $PKG
   dump t3-bubble-typed; shot t3-bubble-typed
   grep -q "'27'" "$OUT/t3-bubble-typed.txt" && pass "Typing in bubble" "9 × 3 = 27" || fail "Typing in bubble" "27 not found (see t3-bubble-typed.txt)"
@@ -143,10 +155,15 @@ if [ "$r" = "yes" ]; then
   xy=$(python3 "$HERE/find_bubble.py" "$OUT/t5-left-app.png")
   if [ -n "$xy" ]; then
     adb shell input tap $xy
-    for i in $(seq 1 10); do sleep 2; dump t5b-bubble; grep -q "\[$PKG\]" "$OUT/t5b-bubble.txt" && break; done
+    for i in $(seq 1 10); do
+      sleep 2; dump t5b-bubble; grep -q "\[$PKG\]" "$OUT/t5b-bubble.txt" && break
+      # first tap may only show Android's one-time "Chat using bubbles" intro; tap the bubble again
+      [ $i -eq 2 ] || [ $i -eq 5 ] && { shot t5b-intro-$i; adb shell input tap $xy; }
+    done
     shot t5b-bubble-opened
     if grep -q "\[$PKG\]" "$OUT/t5b-bubble.txt"; then
       pass "Tap bubble to open" "calculator opened inside the bubble"
+      clear_tip t5b-bubble; dump t5b-bubble
       tap t5b-bubble desc 6 $PKG; tap t5b-bubble desc multiply $PKG; tap t5b-bubble desc 7 $PKG; tap t5b-bubble desc equals $PKG
       dump t5b-typed; shot t5b-typed
       grep -q "'42'" "$OUT/t5b-typed.txt" && pass "Typing in tapped bubble" "6 × 7 = 42" || fail "Typing in tapped bubble" "42 not found"
