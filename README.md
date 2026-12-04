@@ -8,17 +8,15 @@ Every push builds the app automatically. Open the **Actions** tab, pick the late
 
 To build it yourself: open the folder in Android Studio and choose **Build → Build APK(s)**, or run `./gradlew assembleRelease`.
 
-## Floating window
+## Floating window (uses RedMagic OS's own window system)
 
-- Tap the window icon at the top right of the app to float the calculator
-- Drag the title bar to move it; drag the bottom-right corner to resize
-- **—** shrinks it to a bubble that snaps to the screen edge; tap the bubble to restore
-- Transparency button cycles 100% / 85% / 65%
-- Position, size and your current calculation are remembered
+Float Calc has no floating button of its own. It is a normal resizable Android app, so the OS window features pick it up:
 
-Other ways to open it: long-press the app icon → **Floating calc**, or add the **Float Calc** Quick Settings tile.
+- **Small window / floating window**: open it from the RedMagic sidebar, Game Space, Recents or the Small Window toggle like any other app. The keypad resizes to fit and stays fully usable. Resizing never restarts the app or loses what you typed.
+- **Split screen**: works at any split size.
+- **Picture-in-picture**: swipe Home while it's open and the OS shrinks it to a PiP window showing your current result. Android doesn't let you tap into PiP windows on phones, so tap it and choose expand to keep calculating. Turn this off in the app's ⋮ menu or under Settings → Apps → Special app access → Picture-in-picture.
 
-The first time, Android asks for **Display over other apps** (on RedMagic this may be called "Floating window"). If the window disappears while gaming, use **⋮ → Keep running in background**, and set the app's battery usage to Unrestricted in system settings.
+No special permissions are needed.
 
 ## Calculator
 
@@ -26,4 +24,4 @@ Exact decimal maths (0.1 + 0.2 = 0.3), brackets, phone-style percent (200 + 10% 
 
 ## Project
 
-Kotlin, no external libraries. Calculator logic is in `CalculatorEngine.kt` / `CalculatorInput.kt` with unit tests in `app/src/test`. The floating window is `FloatingCalculatorService.kt`.
+Kotlin, no external libraries. Calculator logic is in `CalculatorEngine.kt` / `CalculatorInput.kt` with unit tests in `app/src/test`. Window handling (resizing, picture-in-picture) is in `MainActivity.kt`.
