@@ -1,0 +1,34 @@
+<resources>
+    <string name="app_name">Float Calc</string>
+    <string name="float_button">Open floating window</string>
+    <string name="shortcut_float_short">Floating calc</string>
+    <string name="shortcut_float_long">Open floating calculator</string>
+
+    <string name="perm_title">Allow floating window</string>
+    <string name="perm_message">To float over other apps and games, Float Calc needs the \"Display over other apps\" permission.\n\nOn the next screen, find Float Calc and turn it on. On RedMagic OS this may be labelled \"Display over other apps\", \"Floating window\" or \"Display pop-up windows\".</string>
+    <string name="perm_open_settings">Open settings</string>
+
+    <string name="channel_name">Floating calculator</string>
+    <string name="channel_desc">Shown while the floating calculator is open</string>
+    <string name="notif_title">Floating calculator</string>
+    <string name="notif_open">Drag the title bar to move it</string>
+    <string name="notif_minimized">Minimized — tap to show</string>
+    <string name="action_hide">Minimize</string>
+    <string name="action_show">Show</string>
+    <string name="action_close">Close</string>
+
+    <string name="tile_label">Float Calc</string>
+    <string name="tile_on">Open</string>
+    <string name="tile_off">Off</string>
+    <string name="tile_added">Tile added to Quick Settings</string>
+    <string name="tile_already">Tile is already in Quick Settings</string>
+
+    <string name="menu_battery">Keep running in background</string>
+    <string name="menu_overlay">Overlay permission</string>
+    <string name="menu_add_tile">Add Quick Settings tile</string>
+    <string name="menu_tips">RedMagic tips</string>
+    <string name="battery_already">Already allowed to run in background</string>
+
+    <string name="tips_title">Tips for RedMagic OS</string>
+    <string name="tips_message">• Tap the window icon (top right) to float the calculator over any app or game.\n\n• Drag the title bar to move it, drag the bottom-right corner to resize, and tap — to shrink it to a bubble.\n\n• Faster ways in: long-press the app icon → \"Floating calc\", or add the Quick Settings tile.\n\n• If the window disappears while gaming, use \"Keep running in background\" in this menu, and in system Settings → Apps → Float Calc set battery to \"Unrestricted\" / allow auto-start.\n\n• Float Calc also supports RedMagic\'s own small-window / split-screen mode: it resizes to fit.\n\n• Long-press the result to copy it.</string>
+</resources>
