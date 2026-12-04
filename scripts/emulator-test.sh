@@ -95,8 +95,17 @@ else fail "Float button" "button not found"; fi
 # ------------------------------------------------------------------ 3. bubble opens and is usable
 reset_float; setprefs BUBBLE false
 adb shell am start -n $PKG/.FloatLauncherActivity >/dev/null; sleep 3
-for i in 1 2 3 4 5 6 7 8; do dump t3-bubble; grep -q "\[$PKG\]" "$OUT/t3-bubble.txt" && break; sleep 2; done
+shot t3-bubble-first-open
+for i in $(seq 1 12); do
+  dump t3-bubble
+  grep -q "\[$PKG\]" "$OUT/t3-bubble.txt" && break
+  # Android 14+ shows a one-time "Control bubbles anytime" tip on top; dismiss it like a user would
+  tap t3-bubble text "Got it" && note "dismissed the one-time bubble tip"
+  sleep 2
+done
 shot t3-bubble-expanded
+adb shell dumpsys activity activities | grep -B2 -A8 "BubbleActivity" > "$OUT/t3-bubble-activity.txt"
+[ -s "$OUT/t3-bubble-activity.txt" ] && note "BubbleActivity is running ($(grep -oE 'mode=[a-z-]+' "$OUT/t3-bubble-activity.txt" | head -1))" || note "BubbleActivity is not running"
 r=$(bubble_flag t3)
 [ "$r" = "yes" ] && pass "Bubble (from shortcut/tile)" "bubble created" || fail "Bubble (from shortcut/tile)" "$r"
 if grep -q "\[$PKG\]" "$OUT/t3-bubble.txt"; then
