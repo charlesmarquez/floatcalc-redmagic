@@ -104,6 +104,7 @@ for i in $(seq 1 12); do
   sleep 2
 done
 shot t3-bubble-expanded
+adb logcat -d | grep -iE "floatcalc|bubble|BAL|TaskView|PendingIntent" | grep -viE "AconfigFlags" > "$OUT/t3-logcat.txt"
 adb shell dumpsys activity activities | grep -B2 -A8 "BubbleActivity" > "$OUT/t3-bubble-activity.txt"
 [ -s "$OUT/t3-bubble-activity.txt" ] && note "BubbleActivity is running ($(grep -oE 'mode=[a-z-]+' "$OUT/t3-bubble-activity.txt" | head -1))" || note "BubbleActivity is not running"
 r=$(bubble_flag t3)
@@ -157,6 +158,7 @@ if tap t7-menu text "Check floating support"; then
 else fail "Support report" "menu item not found"; fi
 
 # ------------------------------------------------------------------ 8. freeform window (needs dev option + reboot)
+adb logcat -d > "$OUT/logcat-before-reboot.txt"
 adb shell settings put global enable_freeform_support 1
 adb shell settings put global force_resizable_activities 1
 adb reboot; wait_boot
