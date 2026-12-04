@@ -138,6 +138,25 @@ shot t5-left-app
 r=$(bubble_flag t5)
 [ "$r" = "yes" ] && pass "Float when leaving the app" "became a bubble after pressing Home" || fail "Float when leaving the app" "$r"
 
+# ------------------------------------------------------------------ 5b. tap the collapsed bubble (normal use)
+if [ "$r" = "yes" ]; then
+  xy=$(python3 "$HERE/find_bubble.py" "$OUT/t5-left-app.png")
+  if [ -n "$xy" ]; then
+    adb shell input tap $xy
+    for i in $(seq 1 10); do sleep 2; dump t5b-bubble; grep -q "\[$PKG\]" "$OUT/t5b-bubble.txt" && break; done
+    shot t5b-bubble-opened
+    if grep -q "\[$PKG\]" "$OUT/t5b-bubble.txt"; then
+      pass "Tap bubble to open" "calculator opened inside the bubble"
+      tap t5b-bubble desc 6 $PKG; tap t5b-bubble desc multiply $PKG; tap t5b-bubble desc 7 $PKG; tap t5b-bubble desc equals $PKG
+      dump t5b-typed; shot t5b-typed
+      grep -q "'42'" "$OUT/t5b-typed.txt" && pass "Typing in tapped bubble" "6 × 7 = 42" || fail "Typing in tapped bubble" "42 not found"
+    else
+      adb shell dumpsys activity activities | grep -c BubbleActivity > "$OUT/t5b-activity-count.txt"
+      fail "Tap bubble to open" "calculator didn't appear (BubbleActivity entries: $(cat "$OUT/t5b-activity-count.txt"))"
+    fi
+  else fail "Tap bubble to open" "couldn't locate the bubble in the screenshot"; fi
+fi
+
 # ------------------------------------------------------------------ 6. picture-in-picture on leave
 reset_float; setprefs PIP true
 launch_main; adb shell input keyevent KEYCODE_HOME; sleep 6
