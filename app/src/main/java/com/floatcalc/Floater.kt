@@ -44,6 +44,14 @@ object Floater {
     const val BUBBLE_ID = 42
     const val SHARE_CATEGORY = "com.floatcalc.category.CALCULATOR"
 
+    /**
+     * Per-process bubble tag. After the app is force-stopped (e.g. "clear all" in recents), Android
+     * may keep stale state for a bubble with the same key, including its now-cancelled
+     * PendingIntent, so tapping it launches nothing and the bubble disappears. A new tag per
+     * process gives every fresh start a fresh bubble.
+     */
+    private val bubbleTag = "b" + Process.getStartUptimeMillis()
+
     private fun prefs(ctx: Context): SharedPreferences = ctx.getSharedPreferences("settings", Context.MODE_PRIVATE)
     private fun nm(ctx: Context) = ctx.getSystemService(NotificationManager::class.java)
 
@@ -154,7 +162,8 @@ object Floater {
 
         val mutable = if (Build.VERSION.SDK_INT >= 31) PendingIntent.FLAG_MUTABLE else 0
         val bubbleIntent = PendingIntent.getActivity(
-            app, 1, Intent(app, BubbleActivity::class.java), mutable or PendingIntent.FLAG_UPDATE_CURRENT
+            app, bubbleTag.hashCode(), Intent(app, BubbleActivity::class.java).setAction(bubbleTag),
+            mutable or PendingIntent.FLAG_UPDATE_CURRENT
         )
         val openApp = PendingIntent.getActivity(
             app, 2, Intent(app, MainActivity::class.java), PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT
@@ -180,7 +189,7 @@ object Floater {
             .setShowWhen(false)
             .build()
         try {
-            nm.notify(BUBBLE_ID, n)
+            nm.notify(bubbleTag, BUBBLE_ID, n)
         } catch (e: SecurityException) {
             onResult(false); return
         }
@@ -201,7 +210,11 @@ object Floater {
         handler.postDelayed(check, 300)
     }
 
-    fun hideBubble(ctx: Context) = nm(ctx).cancel(BUBBLE_ID)
+    fun hideBubble(ctx: Context) {
+        val nm = nm(ctx)
+        runCatching { nm.activeNotifications.filter { it.id == BUBBLE_ID }.forEach { nm.cancel(it.tag, it.id) } }
+        nm.cancel(BUBBLE_ID)
+    }
 
     fun startOverlay(ctx: Context, minimized: Boolean) {
         hideBubble(ctx)
