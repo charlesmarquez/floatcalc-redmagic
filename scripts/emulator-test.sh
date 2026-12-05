@@ -103,32 +103,36 @@ if tap t2-main desc "Float the calculator" $PKG; then
   adb shell dumpsys window windows | grep -iE "floatcalc|Bubble" > "$OUT/t2-windows.txt"
 else fail "Float button" "button not found"; fi
 
-# ------------------------------------------------------------------ 3. bubble opens and is usable
+# ------------------------------------------------------------------ 3. shortcut/tile → bubble, tap it, type in it
+open_bubble_and_type() {  # <name> <screenshot-of-collapsed-bubble> <a> <op> <b> <expected> <label>
+  local n=$1 xy i
+  xy=$(python3 "$HERE/find_bubble.py" "$2") || { fail "$7" "couldn't locate the bubble in the screenshot"; return; }
+  adb shell input tap $xy
+  for i in $(seq 1 10); do
+    sleep 2; dump $n; grep -q "\[$PKG\]" "$OUT/$n.txt" && break
+    # the first tap may only show Android's one-time "Chat using bubbles" intro; tap the bubble again
+    if [ $i -eq 2 ] || [ $i -eq 5 ]; then shot $n-retry-$i; adb shell input tap $xy; fi
+  done
+  shot $n-opened
+  if ! grep -q "\[$PKG\]" "$OUT/$n.txt"; then
+    fail "$7" "calculator didn't appear in the bubble (BubbleActivity entries: $(adb shell dumpsys activity activities | grep -c BubbleActivity))"
+    return
+  fi
+  pass "$7" "calculator opened inside the bubble"
+  clear_tip $n; dump $n
+  tap $n desc $3 $PKG; tap $n desc $4 $PKG; tap $n desc $5 $PKG; tap $n desc equals $PKG
+  dump $n-typed; shot $n-typed
+  grep -q "'$6'" "$OUT/$n-typed.txt" && pass "Typing in the bubble" "$3 $4 $5 = $6" || fail "Typing in the bubble" "$6 not found (see $n-typed.txt)"
+}
+
 reset_float; setprefs BUBBLE false
-adb shell am start -n $PKG/.FloatLauncherActivity >/dev/null; sleep 3
-shot t3-bubble-first-open
-for i in $(seq 1 12); do
-  dump t3-bubble
-  grep -q "\[$PKG\]" "$OUT/t3-bubble.txt" && break
-  # Android 14+ shows a one-time "Control bubbles anytime" tip on top; dismiss it like a user would
-  tap t3-bubble text "Got it" && note "dismissed the one-time bubble tip"
-  sleep 2
-done
-shot t3-bubble-expanded
-adb logcat -d | grep -iE "floatcalc|bubble|BAL|TaskView|PendingIntent" | grep -viE "AconfigFlags" > "$OUT/t3-logcat.txt"
-adb shell dumpsys activity activities | grep -B2 -A8 "BubbleActivity" > "$OUT/t3-bubble-activity.txt"
-[ -s "$OUT/t3-bubble-activity.txt" ] && note "BubbleActivity is running ($(grep -oE 'mode=[a-z-]+' "$OUT/t3-bubble-activity.txt" | head -1))" || note "BubbleActivity is not running"
+adb shell am start -n $PKG/.FloatLauncherActivity >/dev/null; sleep 5
+shot t3-after-shortcut
 r=$(bubble_flag t3)
-[ "$r" = "yes" ] && pass "Bubble (from shortcut/tile)" "bubble created" || fail "Bubble (from shortcut/tile)" "$r"
-if grep -q "\[$PKG\]" "$OUT/t3-bubble.txt"; then
-  pass "Bubble expanded" "calculator is visible inside the bubble"
-  clear_tip t3-bubble; dump t3-bubble
-  tap t3-bubble desc 9 $PKG; tap t3-bubble desc multiply $PKG; tap t3-bubble desc 3 $PKG; tap t3-bubble desc equals $PKG
-  dump t3-bubble-typed; shot t3-bubble-typed
-  grep -q "'27'" "$OUT/t3-bubble-typed.txt" && pass "Typing in bubble" "9 × 3 = 27" || fail "Typing in bubble" "27 not found (see t3-bubble-typed.txt)"
-else
-  fail "Bubble expanded" "calculator not visible in UI dump (may still be collapsed — see screenshot)"
-fi
+if [ "$r" = "yes" ]; then
+  pass "Shortcut/tile → bubble" "bubble created"
+  open_bubble_and_type t3-bubble "$OUT/t3-after-shortcut.png" 9 multiply 3 27 "Open bubble from shortcut"
+else fail "Shortcut/tile → bubble" "$r"; fi
 
 # ------------------------------------------------------------------ 4. overlay window
 reset_float; setprefs OVERLAY false
@@ -150,29 +154,8 @@ shot t5-left-app
 r=$(bubble_flag t5)
 [ "$r" = "yes" ] && pass "Float when leaving the app" "became a bubble after pressing Home" || fail "Float when leaving the app" "$r"
 
-# ------------------------------------------------------------------ 5b. tap the collapsed bubble (normal use)
-if [ "$r" = "yes" ]; then
-  xy=$(python3 "$HERE/find_bubble.py" "$OUT/t5-left-app.png")
-  if [ -n "$xy" ]; then
-    adb shell input tap $xy
-    for i in $(seq 1 10); do
-      sleep 2; dump t5b-bubble; grep -q "\[$PKG\]" "$OUT/t5b-bubble.txt" && break
-      # first tap may only show Android's one-time "Chat using bubbles" intro; tap the bubble again
-      [ $i -eq 2 ] || [ $i -eq 5 ] && { shot t5b-intro-$i; adb shell input tap $xy; }
-    done
-    shot t5b-bubble-opened
-    if grep -q "\[$PKG\]" "$OUT/t5b-bubble.txt"; then
-      pass "Tap bubble to open" "calculator opened inside the bubble"
-      clear_tip t5b-bubble; dump t5b-bubble
-      tap t5b-bubble desc 6 $PKG; tap t5b-bubble desc multiply $PKG; tap t5b-bubble desc 7 $PKG; tap t5b-bubble desc equals $PKG
-      dump t5b-typed; shot t5b-typed
-      grep -q "'42'" "$OUT/t5b-typed.txt" && pass "Typing in tapped bubble" "6 × 7 = 42" || fail "Typing in tapped bubble" "42 not found"
-    else
-      adb shell dumpsys activity activities | grep -c BubbleActivity > "$OUT/t5b-activity-count.txt"
-      fail "Tap bubble to open" "calculator didn't appear (BubbleActivity entries: $(cat "$OUT/t5b-activity-count.txt"))"
-    fi
-  else fail "Tap bubble to open" "couldn't locate the bubble in the screenshot"; fi
-fi
+# ------------------------------------------------------------------ 5b. tap the bubble that appeared after leaving
+[ "$r" = "yes" ] && open_bubble_and_type t5b-bubble "$OUT/t5-left-app.png" 6 multiply 7 42 "Open bubble after leaving the app"
 
 # ------------------------------------------------------------------ 6. picture-in-picture on leave
 reset_float; setprefs PIP true
