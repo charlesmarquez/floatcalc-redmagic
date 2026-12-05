@@ -1,0 +1,51 @@
+12-05 00:53:33.573   473   532 D SystemServerTimingAsync: InitThreadPoolExec:Update app-ops uidState in case package com.floatcalc changed
+12-05 00:53:33.573   473   532 D SystemServerInitThreadPool: Started executing Update app-ops uidState in case package com.floatcalc changed
+12-05 00:53:33.575   473   532 D SystemServerInitThreadPool: Finished executing Update app-ops uidState in case package com.floatcalc changed
+12-05 00:53:33.575   473   532 V SystemServerTimingAsync: InitThreadPoolExec:Update app-ops uidState in case package com.floatcalc changed took to complete: 1ms
+12-05 00:53:34.047   473   473 V StorageManagerService: Package com.floatcalc does not have legacy storage
+12-05 00:53:34.336   662   662 V WindowManagerShell: Adding init callback for BubbleController
+12-05 00:53:34.555   662   743 V WindowManagerShell: Adding dump callback for BubbleController
+12-05 00:53:34.555   662   743 V WindowManagerShell: 	BubbleController init took 8ms
+12-05 00:53:52.238   473  1815 I ActivityManager: Force stopping com.floatcalc appid=10174 user=0: from pid 2467
+12-05 00:53:52.325   802   802 D CarrierSvcBindHelper: onHandleForceStop: [com.floatcalc]
+12-05 00:53:52.708   473  1865 I ActivityTaskManager: START u0 {flg=0x10000000 cmp=com.floatcalc/.MainActivity} from uid 2000
+12-05 00:53:53.450   662   859 D nativeloader: Configuring classloader-namespace for other apk . target_sdk_version=35, uses_libraries=, library_path=/data/app/~~OitER6hlSiJQSaKAZXC_QA==/com.floatcalc-au41zMd4W5-ZbmS1XWNYug==/lib/x86_64, permitted_path=/data:/mnt/expand
+12-05 00:53:53.459   473   861 D CoreBackPreview: Window{a28717f u0 Splash Screen com.floatcalc}: Setting back callback OnBackInvokedCallbackInfo{mCallback=android.window.IOnBackInvokedCallback$Stub$Proxy@2d51177, mPriority=0}
+12-05 00:53:53.671  2592  2592 I com.floatcalc: Late-enabling -Xcheck:jni
+12-05 00:53:53.805  2592  2592 I com.floatcalc: Using CollectorTypeCC GC.
+12-05 00:53:53.805  2592  2592 W com.floatcalc: Unexpected CPU variant for x86: x86_64.
+12-05 00:53:53.805  2592  2592 W com.floatcalc: Known variants: atom, sandybridge, silvermont, kabylake, default
+12-05 00:53:53.880   473   505 I ActivityManager: Start proc 2592:com.floatcalc/u0a174 for next-top-activity {com.floatcalc/com.floatcalc.MainActivity}
+12-05 00:53:53.973  2592  2592 W ziparchive: Unable to open '/data/app/~~OitER6hlSiJQSaKAZXC_QA==/com.floatcalc-au41zMd4W5-ZbmS1XWNYug==/base.dm': No such file or directory
+12-05 00:53:53.973  2592  2592 W ziparchive: Unable to open '/data/app/~~OitER6hlSiJQSaKAZXC_QA==/com.floatcalc-au41zMd4W5-ZbmS1XWNYug==/base.dm': No such file or directory
+12-05 00:53:54.060  2592  2592 D nativeloader: Configuring classloader-namespace for other apk /data/app/~~OitER6hlSiJQSaKAZXC_QA==/com.floatcalc-au41zMd4W5-ZbmS1XWNYug==/base.apk. target_sdk_version=35, uses_libraries=, library_path=/data/app/~~OitER6hlSiJQSaKAZXC_QA==/com.floatcalc-au41zMd4W5-ZbmS1XWNYug==/lib/x86_64, permitted_path=/data:/mnt/expand:/data/user/0/com.floatcalc
+12-05 00:53:54.072  2592  2592 V GraphicsEnvironment: ANGLE Developer option for 'com.floatcalc' set to: 'default'
+12-05 00:53:54.073  2592  2592 V GraphicsEnvironment: ANGLE GameManagerService for com.floatcalc: false
+12-05 00:53:55.128  2592  2607 I com.floatcalc: Compiler allocated 4160KB to compile void android.widget.TextView.<init>(android.content.Context, android.util.AttributeSet, int, int)
+12-05 00:53:55.166   473  1044 D CoreBackPreview: Window{5dda2d8 u0 com.floatcalc/com.floatcalc.MainActivity}: Setting back callback OnBackInvokedCallbackInfo{mCallback=android.window.IOnBackInvokedCallback$Stub$Proxy@3c6ea97, mPriority=0}
+12-05 00:53:56.474   473   493 W ziparchive: Unable to open '/data/app/~~OitER6hlSiJQSaKAZXC_QA==/com.floatcalc-au41zMd4W5-ZbmS1XWNYug==/base.dm': No such file or directory
+12-05 00:53:56.475   473   493 I ActivityTaskManager: Displayed com.floatcalc/.MainActivity: +3s763ms
+12-05 00:53:56.557   473  2024 D CoreBackPreview: Window{a28717f u0 Splash Screen com.floatcalc EXITING}: Setting back callback null
+12-05 00:53:56.632  1343  1343 I GoogleInputMethodService: GoogleInputMethodService.onStartInput():1877 onStartInput(EditorInfo{inputType=0x0(NULL) imeOptions=0x0 privateImeOptions=null actionName=UNSPECIFIED actionLabel=null actionId=0 initialSelStart=-1 initialSelEnd=-1 initialCapsMode=0x0 hintText=null label=null packageName=com.floatcalc fieldId=-1 fieldName=null extras=null}, false)
+12-05 00:53:56.638   473  1863 W InputManager-JNI: Input channel object 'a28717f Splash Screen com.floatcalc (client)' was disposed without first being removed with the input manager!
+12-05 00:53:57.170   473   527 I AppsFilter: interaction: PackageSetting{5efc0df com.floatcalc/10174} -> PackageSetting{f53412c com.google.android.gm/10142} BLOCKED
+12-05 00:53:57.170   473   527 I AppsFilter: interaction: PackageSetting{5efc0df com.floatcalc/10174} -> PackageSetting{85657f5 com.google.android.contacts/10122} BLOCKED
+12-05 00:53:59.093  1343  1343 I GoogleInputMethodService: GoogleInputMethodService.onStartInput():1877 onStartInput(EditorInfo{inputType=0x0(NULL) imeOptions=0x0 privateImeOptions=null actionName=UNSPECIFIED actionLabel=null actionId=0 initialSelStart=-1 initialSelEnd=-1 initialCapsMode=0x0 hintText=null label=null packageName=com.floatcalc fieldId=-1 fieldName=null extras=null}, true)
+12-05 00:53:59.377   473   644 D CoreBackPreview: Window{5dda2d8 u0 com.floatcalc/com.floatcalc.MainActivity}: Setting back callback null
+12-05 00:53:59.377   473  1863 W InputManager-JNI: Input channel object '5dda2d8 com.floatcalc/com.floatcalc.MainActivity (client)' was disposed without first being removed with the input manager!
+12-05 00:53:59.442   473   862 D CoreBackPreview: Window{dd1d7c5 u0 com.floatcalc/com.floatcalc.MainActivity}: Setting back callback OnBackInvokedCallbackInfo{mCallback=android.window.IOnBackInvokedCallback$Stub$Proxy@f64184b, mPriority=0}
+12-05 00:53:59.594   473   797 I WindowManager: finishDrawing of relaunch: Window{dd1d7c5 u0 com.floatcalc/com.floatcalc.MainActivity} 246ms
+12-05 00:54:00.379  1343  1343 I GoogleInputMethodService: GoogleInputMethodService.onStartInput():1877 onStartInput(EditorInfo{inputType=0x0(NULL) imeOptions=0x0 privateImeOptions=null actionName=UNSPECIFIED actionLabel=null actionId=0 initialSelStart=-1 initialSelEnd=-1 initialCapsMode=0x0 hintText=null label=null packageName=com.floatcalc fieldId=-1 fieldName=null extras=null}, false)
+12-05 00:54:01.646   473   490 I ActivityTaskManager: START u0 {flg=0x18000000 cmp=com.floatcalc/.WindowActivity} from uid 10174
+12-05 00:54:01.653   473   490 D nativeloader: Configuring classloader-namespace for other apk . target_sdk_version=35, uses_libraries=, library_path=/data/app/~~OitER6hlSiJQSaKAZXC_QA==/com.floatcalc-au41zMd4W5-ZbmS1XWNYug==/lib/x86_64, permitted_path=/data:/mnt/expand
+12-05 00:54:01.672   473   491 I ActivityTaskManager: moveTaskToBack: Task{5a06f26 #19 type=standard A=10174:com.floatcalc}
+12-05 00:54:01.941   473  1824 D CoreBackPreview: Window{d8db6b0 u0 Splash Screen com.floatcalc}: Setting back callback OnBackInvokedCallbackInfo{mCallback=android.window.IOnBackInvokedCallback$Stub$Proxy@9057c47, mPriority=0}
+12-05 00:54:02.016   473   491 D CoreBackPreview: Window{ac6d55e u0 com.floatcalc/com.floatcalc.WindowActivity}: Setting back callback OnBackInvokedCallbackInfo{mCallback=android.window.IOnBackInvokedCallback$Stub$Proxy@d40260c, mPriority=0}
+12-05 00:54:02.282   473   493 I ActivityTaskManager: Displayed com.floatcalc/.WindowActivity: +589ms
+12-05 00:54:02.305   473  1824 W InputManager-JNI: Input channel object 'd8db6b0 Splash Screen com.floatcalc (client)' was disposed without first being removed with the input manager!
+12-05 00:54:02.357   473  1813 I ActivityTaskManager: START u0 {flg=0x10000000 cmp=com.floatcalc/.MainActivity} from uid 10174
+12-05 00:54:02.588   473  2005 I ActivityTaskManager: Activity reported stop, but no longer stopping: ActivityRecord{7928914 u0 com.floatcalc/.MainActivity} t19} RESUMED
+12-05 00:54:02.823  1343  1343 I GoogleInputMethodService: GoogleInputMethodService.onStartInput():1877 onStartInput(EditorInfo{inputType=0x0(NULL) imeOptions=0x0 privateImeOptions=null actionName=UNSPECIFIED actionLabel=null actionId=0 initialSelStart=-1 initialSelEnd=-1 initialCapsMode=0x0 hintText=null label=null packageName=com.floatcalc fieldId=-1 fieldName=null extras=null}, false)
+12-05 00:54:03.074   473   725 W InputManager-JNI: Input channel object 'ac6d55e com.floatcalc/com.floatcalc.WindowActivity (client)' was disposed without first being removed with the input manager!
+12-05 00:54:03.076   473  2005 E WindowManager: setOnBackInvokedCallback(): No window state for package:com.floatcalc
+12-05 00:54:06.221   473   725 W NotificationService: Toast already killed. pkg=com.floatcalc token=android.os.BinderProxy@c2034e2

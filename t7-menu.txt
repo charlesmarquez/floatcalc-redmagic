@@ -1,0 +1,6 @@
+[com.floatcalc] text='Floating method' desc='' bounds=[508,238][1074,295]
+[com.floatcalc] text='Float when I leave the app' desc='' bounds=[508,364][990,421]
+[com.floatcalc] text='Check floating support' desc='' bounds=[508,490][1074,547]
+[com.floatcalc] text='Keep running in background' desc='' bounds=[508,616][1074,673]
+[com.floatcalc] text='Add Quick Settings tile' desc='' bounds=[508,742][1074,799]
+[com.floatcalc] text='Tips' desc='' bounds=[508,868][1074,925]

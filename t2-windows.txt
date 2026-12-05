@@ -1,0 +1,17 @@
+  Window #7 Window{c6382fc u0 Bubbles!}:
+    WindowStateAnimator{12ea5f1 Bubbles!}:
+      mSurface=Surface(name=Bubbles!)/@0xd245d6
+  Window #12 Window{80fe7e1 u0 com.floatcalc/com.floatcalc.BubbleActivity}:
+    mOwnerUid=10174 showForAllUsers=false package=com.floatcalc appop=NONE
+    mBaseLayer=21000 mSubLayer=0    mToken=ActivityRecord{a758072 u0 com.floatcalc/.BubbleActivity} t10}
+    mActivityRecord=ActivityRecord{a758072 u0 com.floatcalc/.BubbleActivity} t10}
+    WindowStateAnimator{91bc34f com.floatcalc/com.floatcalc.BubbleActivity}:
+  Window #13 Window{c204e5c u0 com.floatcalc/com.floatcalc.MainActivity}:
+    mOwnerUid=10174 showForAllUsers=false package=com.floatcalc appop=NONE
+    mBaseLayer=21000 mSubLayer=0    mToken=ActivityRecord{f5d933c u0 com.floatcalc/.MainActivity} t9}
+    mActivityRecord=ActivityRecord{f5d933c u0 com.floatcalc/.MainActivity} t9}
+    WindowStateAnimator{46e6adc com.floatcalc/com.floatcalc.MainActivity}:
+      topApp=ActivityRecord{a758072 u0 com.floatcalc/.BubbleActivity} t10}
+      snapshot=TaskSnapshot{ mId=1796431882417 mTopActivityComponent=com.floatcalc/.BubbleActivity mSnapshot=android.hardware.HardwareBuffer@cfb456b (825x1176) mColorSpace=sRGB IEC61966-2.1 (id=0, model=RGB) mOrientation=1 mRotation=0 mTaskSize=Point(1032, 1470) mContentInsets=[0,0][0,0] mLetterboxInsets=[0,0][0,0] mIsLowResolution=false mIsRealSnapshot=true mWindowingMode=6 mAppearance=0 mIsTranslucent=false mHasImeSurface=false
+      topApp=ActivityRecord{f5d933c u0 com.floatcalc/.MainActivity} t9}
+      snapshot=TaskSnapshot{ mId=1796431891934 mTopActivityComponent=com.floatcalc/.MainActivity mSnapshot=android.hardware.HardwareBuffer@1e558c8 (892x1984) mColorSpace=sRGB IEC61966-2.1 (id=0, model=RGB) mOrientation=1 mRotation=0 mTaskSize=Point(1116, 2480) mContentInsets=[0,63][0,63] mLetterboxInsets=[0,0][0,0] mIsLowResolution=false mIsRealSnapshot=true mWindowingMode=1 mAppearance=0 mIsTranslucent=false mHasImeSurface=false
