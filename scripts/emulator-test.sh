@@ -86,24 +86,6 @@ adb shell input keyevent KEYCODE_WAKEUP; adb shell wm dismiss-keyguard 2>/dev/nu
 adb logcat -c
 echo >> "$REPORT"
 
-# ------------------------------------------------------------------ 1. calculator works
-setprefs AUTO false
-launch_main
-dump t1-start
-for k in 7 plus 8 equals; do tap t1-start desc "$k" $PKG || note "couldn't find key $k"; done
-dump t1-result; shot t1-calculator
-if has_text t1-result "text='15'" || grep -q "'15'" "$OUT/t1-result.txt"; then pass "Calculator" "7 + 8 = 15 shown"; else fail "Calculator" "15 not found on screen (see t1-result.txt)"; fi
-
-# ------------------------------------------------------------------ 2. float button → bubble (Automatic)
-launch_main; dump t2-main
-if tap t2-main desc "Float the calculator" $PKG; then
-  sleep 3; shot t2-after-float-button
-  r=$(bubble_flag t2)
-  [ "$r" = "yes" ] && pass "Float button → bubble" "notification is a bubble" || fail "Float button → bubble" "$r"
-  adb shell dumpsys window windows | grep -iE "floatcalc|Bubble" > "$OUT/t2-windows.txt"
-else fail "Float button" "button not found"; fi
-
-# ------------------------------------------------------------------ 3. shortcut/tile → bubble, tap it, type in it
 open_bubble_and_type() {  # <name> <screenshot-of-collapsed-bubble> <a> <op> <b> <expected> <label>
   local n=$1 xy i
   xy=$(python3 "$HERE/find_bubble.py" "$2") || { fail "$7" "couldn't locate the bubble in the screenshot"; return; }
@@ -124,6 +106,34 @@ open_bubble_and_type() {  # <name> <screenshot-of-collapsed-bubble> <a> <op> <b>
   dump $n-typed; shot $n-typed
   grep -q "'$6'" "$OUT/$n-typed.txt" && pass "Typing in the bubble" "$3 $4 $5 = $6" || fail "Typing in the bubble" "$6 not found (see $n-typed.txt)"
 }
+
+# ------------------------------------------------------------------ 1. calculator works
+setprefs AUTO false
+launch_main
+dump t1-start
+for k in 7 plus 8 equals; do tap t1-start desc "$k" $PKG || note "couldn't find key $k"; done
+dump t1-result; shot t1-calculator
+if has_text t1-result "text='15'" || grep -q "'15'" "$OUT/t1-result.txt"; then pass "Calculator" "7 + 8 = 15 shown"; else fail "Calculator" "15 not found on screen (see t1-result.txt)"; fi
+
+# ------------------------------------------------------------------ 1b. clean bubble: float button, then tap the bubble (no force-stop before)
+launch_main; dump t1b-main
+if tap t1b-main desc "Float the calculator" $PKG; then
+  sleep 8; shot t1b-collapsed
+  r=$(bubble_flag t1b)
+  [ "$r" = "yes" ] && open_bubble_and_type t1b-bubble "$OUT/t1b-collapsed.png" 4 plus 5 9 "Clean bubble: tap to open" || fail "Clean bubble" "$r"
+  adb shell input keyevent KEYCODE_BACK; sleep 1; adb shell input keyevent KEYCODE_HOME; sleep 2
+fi
+
+# ------------------------------------------------------------------ 2. float button → bubble (Automatic)
+launch_main; dump t2-main
+if tap t2-main desc "Float the calculator" $PKG; then
+  sleep 3; shot t2-after-float-button
+  r=$(bubble_flag t2)
+  [ "$r" = "yes" ] && pass "Float button → bubble" "notification is a bubble" || fail "Float button → bubble" "$r"
+  adb shell dumpsys window windows | grep -iE "floatcalc|Bubble" > "$OUT/t2-windows.txt"
+else fail "Float button" "button not found"; fi
+
+# ------------------------------------------------------------------ 3. shortcut/tile → bubble, tap it, type in it
 
 reset_float; setprefs BUBBLE false
 adb shell am start -n $PKG/.FloatLauncherActivity >/dev/null; sleep 5
