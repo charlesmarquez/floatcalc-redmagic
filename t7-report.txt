@@ -1,0 +1,5 @@
+[com.floatcalc] text='Check floating support' desc='' bounds=[133,328][982,399]
+[com.floatcalc] text='Device: Google sdk_gphone64_x86_64 (emu64xa)\nAndroid 15 (API 35), build sdk_gphone64_x86_64-userdebug 15 AE3A.240806.043 12960925 dev-keys\n\nBubbles (OS floating window, recommended)\n  ✓ Bubbles on for the phone\n  ✓ Bubbles allowed for Float Calc (all)\n  ✓ Notifications allowed\n  ✗ Bubble showing right now\n\nFloating window (overlay)\n  ✓ "Display over other apps" allowed\n\nPicture-in-picture\n  ✓ Supported by the phone\n  ✓ Allowed for Float Calc\n\nFreeform window (experimental)\n  ✗ Freeform feature\n  ✗ "Enable freeform windows" (Developer options)\n  ✗ "Force activities to be resizable"\n\nRedMagic small window\n  ? Controlled by a RedMagic app list that apps can\'t read or join\n\nCurrent mode: auto  →  would use: bubble\n' desc='' bounds=[70,420][1045,2035]
+[com.floatcalc] text='TEST BUBBLE' desc='' bounds=[102,2046][396,2188]
+[com.floatcalc] text='OK' desc='' bounds=[677,2046][845,2188]
+[com.floatcalc] text='COPY' desc='' bounds=[845,2046][1013,2188]

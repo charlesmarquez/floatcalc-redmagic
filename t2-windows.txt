@@ -1,0 +1,17 @@
+  Window #6 Window{39756d4 u0 Bubbles!}:
+    WindowStateAnimator{ba49cbb Bubbles!}:
+      mSurface=Surface(name=Bubbles!)/@0x79e5d8
+  Window #10 Window{5afa8e1 u0 com.floatcalc/com.floatcalc.BubbleActivity}:
+    mOwnerUid=10209 showForAllUsers=false package=com.floatcalc appop=NONE
+    mBaseLayer=21000 mSubLayer=0    mToken=ActivityRecord{26cdf2e u0 com.floatcalc/.BubbleActivity t9}
+    mActivityRecord=ActivityRecord{26cdf2e u0 com.floatcalc/.BubbleActivity t9}
+    WindowStateAnimator{1bc7ee com.floatcalc/com.floatcalc.BubbleActivity}:
+  Window #11 Window{3d4ff06 u0 com.floatcalc/com.floatcalc.MainActivity}:
+    mOwnerUid=10209 showForAllUsers=false package=com.floatcalc appop=NONE
+    mBaseLayer=21000 mSubLayer=0    mToken=ActivityRecord{ebe68b3 u0 com.floatcalc/.MainActivity t8}
+    mActivityRecord=ActivityRecord{ebe68b3 u0 com.floatcalc/.MainActivity t8}
+    WindowStateAnimator{2d2d48f com.floatcalc/com.floatcalc.MainActivity}:
+     topApp=ActivityRecord{26cdf2e u0 com.floatcalc/.BubbleActivity t9}
+     snapshot=TaskSnapshot{ mId=1796431844236 mCaptureTime=95867634550 mTopActivityComponent=com.floatcalc/.BubbleActivity mSnapshot=android.hardware.HardwareBuffer@40074fa (825x1176) mColorSpace=sRGB IEC61966-2.1 (id=0, model=RGB) mOrientation=1 mRotation=0 mTaskSize=Point(1032, 1470) mContentInsets=[0,0][0,0] mLetterboxInsets=[0,0][0,0] mIsLowResolution=false mIsRealSnapshot=true mWindowingMode=6 mAppearance=0 mIsTranslucent=false mHasImeSurface=false mInternalReferences=2
+     topApp=ActivityRecord{ebe68b3 u0 com.floatcalc/.MainActivity t8}
+     snapshot=TaskSnapshot{ mId=1796431853393 mCaptureTime=105148875322 mTopActivityComponent=com.floatcalc/.MainActivity mSnapshot=android.hardware.HardwareBuffer@b322aab (892x1984) mColorSpace=sRGB IEC61966-2.1 (id=0, model=RGB) mOrientation=1 mRotation=0 mTaskSize=Point(1116, 2480) mContentInsets=[0,63][0,63] mLetterboxInsets=[0,0][0,0] mIsLowResolution=false mIsRealSnapshot=true mWindowingMode=1 mAppearance=0 mIsTranslucent=false mHasImeSurface=false mInternalReferences=2

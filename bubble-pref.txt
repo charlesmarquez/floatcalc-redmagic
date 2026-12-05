@@ -1,0 +1,1 @@
+cmd notification set_bubbles: 
